@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบจองรถขนส่ง | Transport Booking</title>
+    <style>
+        /* ==========================================
+           CSS ดีไซน์: ธีมสีขาว เรียบหรู สะอาดตา
+           ========================================== */
+        body {
+            background-color: #f4f7f6;
+            color: #333333;
+            font-family: 'Segoe UI', 'Prompt', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 30px 20px;
+        }
+        .form-container {
+            background: #ffffff;
+            padding: 40px 50px;
+            border-radius: 12px;
+            width: 100%;
+            max-width: 550px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
+        }
+        h2 {
+            text-align: center;
+            letter-spacing: 1.5px;
+            margin-bottom: 30px;
+            color: #1a1a1a;
+            font-weight: 600;
+        }
+        .form-group {
+            margin-bottom: 22px;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 0.85em;
+            color: #666666;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        input[type="text"], input[type="date"], input[type="tel"], input[type="number"], input[type="file"] {
+            width: 100%;
+            padding: 12px 15px;
+            background: #f9f9f9;
+            border: 1px solid #e0e0e0;
+            border-radius: 6px;
+            color: #333;
+            font-size: 1em;
+            outline: none;
+            transition: all 0.3s ease;
+            box-sizing: border-box;
+        }
+        input:focus {
+            border-color: #000000;
+            background: #ffffff;
+            box-shadow: 0 0 5px rgba(0,0,0,0.05);
+        }
+        input[readonly] {
+            background: #f0f0f0;
+            color: #888;
+            cursor: not-allowed;
+            border: 1px dashed #d0d0d0;
+        }
+        .map-section {
+            display: flex;
+            gap: 10px;
+        }
+        .btn {
+            background-color: #1a1a1a;
+            color: #ffffff;
+            border: none;
+            padding: 14px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            width: 100%;
+            font-size: 1em;
+            font-weight: 600;
+            margin-top: 15px;
+            letter-spacing: 1px;
+        }
+        .btn:hover {
+            background-color: #333333;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        .btn:disabled {
+            background-color: #cccccc;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        .btn-map {
+            width: auto;
+            white-space: nowrap;
+            margin-top: 0;
+            background-color: #ffffff;
+            color: #1a1a1a;
+            border: 1px solid #1a1a1a;
+        }
+        .btn-map:hover {
+            background-color: #f0f0f0;
+            color: #000000;
+        }
+        .distance-display {
+            margin-top: 12px;
+            font-size: 1em;
+            color: #2e7d32;
+            font-weight: 600;
+            background: #e8f5e9;
+            padding: 10px;
+            border-radius: 6px;
+            text-align: center;
+        }
+        
+        /* --- เพิ่ม CSS สำหรับกล่องแสดงราคาประเมิน --- */
+        .price-display {
+            margin-top: 15px;
+            font-size: 1.2em;
+            color: #1565c0; 
+            font-weight: bold;
+            background: #e3f2fd; 
+            padding: 15px;
+            border-radius: 6px;
+            text-align: center;
+            border: 1px solid #90caf9;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="form-container">
+        <h2>TRANSPORT BOOKING</h2>
+        <form id="bookingForm">
+            
+            <div class="form-group">
+                <label>วันที่ (Date)</label>
+                <input type="date" id="date" required>
+            </div>
+
+            <div class="form-group">
+                <label>ชื่อผู้จ้าง (Client Name)</label>
+                <input type="text" id="clientName" placeholder="ระบุชื่อ-นามสกุล..." required>
+            </div>
+
+            <div class="form-group">
+                <label>เบอร์ติดต่อ (Contact)</label>
+                <input type="tel" id="phone" placeholder="08XXXXXXXX (ตัวเลขเท่านั้น)" pattern="[0-9]{9,10}" oninput="validatePhone(this)" required>
+            </div>
+
+            <div class="form-group">
+                <label>ประเภทของ (Item Type)</label>
+                <input type="text" id="itemType" placeholder="เช่น เฟอร์นิเจอร์, กล่องพัสดุ..." required>
+            </div>
+
+            <div class="form-group">
+                <label>ภาพของ (Images - ใส่ได้หลายภาพ)</label>
+                <input type="file" id="itemImages" accept="image/*" multiple>
+            </div>
+
+            <div class="form-group">
+                <label>เริ่มจาก (Origin)</label>
+                <input type="text" id="origin" value="45/17 หมู่2 ตำบลลาดหลุมแก้ว อำเภอลาดหลุมแก้ว จังหวัดปทุมธานี" readonly>
+            </div>
+
+            <div class="form-group">
+                <label>ที่หมาย (Destination)</label>
+                <div class="map-section">
+                    <input type="text" id="destination" placeholder="บ้านเลขที่, ถนน, ตำบล, จังหวัด..." required>
+                    <button type="button" class="btn btn-map" onclick="calculateDistanceReal()">📍 คำนวณระยะทาง</button>
+                </div>
+                <div id="distanceResult" class="distance-display" data-distance="0">ระยะทาง: 0.00 กม.</div>
+            </div>
+
+            <div class="form-group">
+                <label>จำนวนคนยก (Porters)</label>
+                <input type="number" id="porters" placeholder="ระบุจำนวนคน (ถ้ามี)" min="0" oninput="calculatePrice()">
+            </div>
+
+            <div class="form-group">
+                <div id="priceResult" class="price-display">
+                    ราคาประเมิน: 0.00 บาท
+                </div>
+            </div>
+
+            <button type="submit" class="btn">SUBMIT REQUEST</button>
+        </form>
+    </div>
+
+    <script>
+        // *** 1. เอา Web App URL ที่เพิ่ง Deploy ใหม่ มาใส่ตรงนี้ ***
+        const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbz08SHejU_gj96j6bAwI6m45WtFORcEPF_yqsLsWDSQ7Rx1ChupowAIMtXg02Mens5j/exec"; 
+        
+        function validatePhone(input) {
+            input.value = input.value.replace(/[^0-9]/g, '');
+        }
+
+        // *** ฟังก์ชันใหม่: คำนวณราคารวม ***
+        function calculatePrice() {
+            // ดึงระยะทางจากช่องที่ซ่อนไว้ (ถ้าไม่มีให้เป็น 0)
+            const distanceStr = document.getElementById('distanceResult').getAttribute('data-distance');
+            const distance = parseFloat(distanceStr) || 0;
+            
+            // ดึงจำนวนคนยก (ถ้าไม่ได้กรอกให้เป็น 0)
+            const portersStr = document.getElementById('porters').value;
+            const porters = parseInt(portersStr) || 0;
+            
+            // สูตรคำนวณ: (ระยะทาง * 10) + (จำนวนคนยก * 250)
+            const totalPrice = (distance * 10) + (porters * 250);
+            
+            // นำราคาไปแสดงผล พร้อมใส่ลูกน้ำและทศนิยมให้สวยงาม
+            document.getElementById('priceResult').innerText = `ราคาประเมิน: ${totalPrice.toLocaleString('th-TH', {minimumFractionDigits: 2, maximumFractionDigits: 2})} บาท`;
+        }
+
+        // *** 2. ฟังก์ชันส่งไปให้ Google คำนวณระยะทางแบบฟรีๆ ***
+        async function calculateDistanceReal() {
+            const origin = document.getElementById('origin').value;
+            const destination = document.getElementById('destination').value;
+            const resultDiv = document.getElementById('distanceResult');
+
+            if (!destination) {
+                alert("กรุณาระบุที่หมายก่อนครับ");
+                return;
+            }
+
+            resultDiv.innerText = "กำลังประมวลผลระยะทาง...";
+            resultDiv.style.color = "#888"; // เปลี่ยนสีระหว่างโหลด
+            
+            // สร้างลิงก์ส่งไปถามหลังบ้าน (Apps Script)
+            const url = `${WEB_APP_URL}?action=getDistance&origin=${encodeURIComponent(origin)}&destination=${encodeURIComponent(destination)}`;
+
+            try {
+                const response = await fetch(url);
+                const data = await response.json();
+
+                if (data.status === 'success') {
+                    resultDiv.innerText = `ระยะทาง: ${data.distance} กม.`;
+                    resultDiv.style.color = "#2e7d32"; // สีเขียวเมื่อสำเร็จ
+                    resultDiv.setAttribute('data-distance', data.distance); 
+                    
+                    // สั่งให้คำนวณราคาทันทีเมื่อได้ระยะทางแล้ว
+                    calculatePrice();
+                } else {
+                    resultDiv.innerText = `❌ ${data.message}`;
+                    resultDiv.style.color = "#d32f2f"; // สีแดงเมื่อ Error
+                    resultDiv.setAttribute('data-distance', "0");
+                    calculatePrice(); // อัปเดตราคา (จะกลายเป็น 0)
+                }
+            } catch (error) {
+                resultDiv.innerText = "❌ เกิดข้อผิดพลาดในการเชื่อมต่อ กรุณาลองใหม่";
+                resultDiv.style.color = "#d32f2f";
+            }
+        }
+
+        const getBase64 = (file) => new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.readAsDataURL(file);
+            reader.onload = () => resolve({
+                name: file.name,
+                type: file.type,
+                base64: reader.result.split(',')[1]
+            });
+            reader.onerror = error => reject(error);
+        });
+
+       // *** 3. ฟังก์ชัน Submit ส่งข้อมูลเข้าชีต (เวอร์ชันดักจับ Error ละเอียด) ***
+        document.getElementById('bookingForm').addEventListener('submit', async function(e) {
+            e.preventDefault(); 
+            
+            const submitBtn = document.querySelector('button[type="submit"]');
+            submitBtn.innerText = "กำลังส่งข้อมูล กรุณารอสักครู่...";
+            submitBtn.disabled = true;
+
+            const fileInput = document.getElementById('itemImages');
+            const imagePromises = Array.from(fileInput.files).map(file => getBase64(file));
+            const encodedImages = await Promise.all(imagePromises);
+
+            const distanceStr = document.getElementById('distanceResult').getAttribute('data-distance');
+            const distance = parseFloat(distanceStr) || 0;
+            const portersStr = document.getElementById('porters').value;
+            const porters = parseInt(portersStr) || 0;
+            const totalPrice = (distance * 10) + (porters * 250);
+
+            const payload = {
+                date: document.getElementById('date').value,
+                clientName: document.getElementById('clientName').value,
+                phone: document.getElementById('phone').value,
+                itemType: document.getElementById('itemType').value,
+                origin: document.getElementById('origin').value,
+                destination: document.getElementById('destination').value,
+                distance: distance.toString(),
+                porters: document.getElementById('porters').value || "0",
+                price: totalPrice.toString(), 
+                images: encodedImages
+            };
+
+            try {
+                const response = await fetch(WEB_APP_URL, {
+                    method: 'POST',
+                    redirect: 'follow', // 🌟 เพิ่มบรรทัดนี้แล้ว! ป้องกันการบล็อก Redirect ของ Google
+                    headers: {
+                        'Content-Type': 'text/plain;charset=utf-8' // 🌟 เพิ่มบรรทัดนี้เพื่อป้องกันปัญหา CORS
+                    },
+                    body: JSON.stringify(payload) 
+                });
+
+                // 🌟 อ่านข้อมูลที่ Google ตอบกลับมาเป็นข้อความก่อน
+                const textResult = await response.text();
+
+                let result;
+                try {
+                    result = JSON.parse(textResult);
+                } catch (jsonError) {
+                    // ถ้าแปลงเป็น JSON ไม่ได้ แปลว่า Google เด้งหน้าจอ Error กลับมา
+                    console.error("Raw Error from Google:", textResult);
+                    alert("❌ เซิร์ฟเวอร์ Google ปฏิเสธการบันทึกข้อมูล!\n\nสาเหตุที่เป็นไปได้:\n1. ไฟล์รูปใหญ่เกินไป\n2. โดเมนมหาวิทยาลัยบล็อกสิทธิ์\n\nข้อความ Error: " + textResult.substring(0, 150));
+                    submitBtn.innerText = "SUBMIT REQUEST";
+                    submitBtn.disabled = false;
+                    return; 
+                }
+
+                if(result.status === "error") {
+                    alert("❌ ข้อผิดพลาดจากโค้ดหลังบ้าน:\n" + result.message);
+                    submitBtn.innerText = "SUBMIT REQUEST";
+                    submitBtn.disabled = false;
+                    return; 
+                }
+
+                alert("✅ ส่งข้อมูลสำเร็จ! ข้อมูลของคุณถูกบันทึกแล้ว");
+                
+                document.getElementById('bookingForm').reset(); 
+                document.getElementById('distanceResult').innerText = "ระยะทาง: 0.00 กม.";
+                document.getElementById('distanceResult').style.color = "#2e7d32";
+                document.getElementById('distanceResult').setAttribute('data-distance', "0");
+                calculatePrice();
+                
+            } catch (error) {
+                alert("❌ เกิดปัญหาการเชื่อมต่อเครือข่าย:\n" + error.message);
+            } finally {
+                submitBtn.innerText = "SUBMIT REQUEST";
+                submitBtn.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>
